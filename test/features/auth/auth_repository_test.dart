@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bus_app/core/error/exceptions.dart';
 import 'package:bus_app/core/error/failures.dart';
@@ -7,6 +8,8 @@ import 'package:bus_app/features/auth/data/datasources/auth_remote_datasource.da
 import 'package:bus_app/features/auth/data/models/auth_session_model.dart';
 import 'package:bus_app/features/auth/data/models/auth_user_model.dart';
 import 'package:bus_app/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:bus_app/features/auth/presentation/providers/auth_provider.dart';
+import 'package:bus_app/features/bootstrap/presentation/providers/bootstrap_provider.dart';
 
 class _FakeAuthRemoteDataSource implements AuthRemoteDataSource {
   AuthSessionModel? loginResponse;
@@ -207,6 +210,39 @@ void main() {
       expect(local.savedAccess, isNull);
     });
 
+    test('blocks unverified customer login (is_verified=false) and clears tokens',
+        () async {
+      remote.loginResponse = AuthSessionModel.fromJson({
+        'user': {
+          'id': 'u9',
+          'phone': '03144123911',
+          'email': null,
+          'role': 'PASSENGER',
+          'is_verified': false,
+        },
+        'profile': {
+          'full_name': 'Abdullah',
+          'gender': 'MALE',
+        },
+        'tokens': {
+          'access': 'unverified-acc',
+          'refresh': 'unverified-ref',
+        },
+      });
+
+      final result = await repo.login(
+        identifier: '03144123911',
+        password: 'Password1',
+      );
+
+      expect(result.isFailure, isTrue);
+      expect(result.failureOrNull, isA<AuthFailure>());
+      expect(result.failureOrNull?.code, 'ACCOUNT_NOT_VERIFIED');
+      expect(result.failureOrNull?.fieldError('identifier'), '03144123911');
+      expect(local.cleared, isTrue);
+      expect(local.savedAccess, isNull);
+    });
+
     test('clears local session on logout even when remote API fails', () async {
       local.savedAccess = 'acc';
       local.savedRefresh = 'ref';
@@ -251,6 +287,83 @@ void main() {
         result.failureOrNull?.fieldError('identifier'),
         'This account is already verified.',
       );
+    });
+  });
+
+  group('AuthSessionNotifier', () {
+    test(
+        'restores authenticated session when hasInitialSessionProvider flips true after initial read',
+        () async {
+      final remote = _FakeAuthRemoteDataSource();
+      final local = _FakeAuthLocalDataSource()
+        ..savedAccess = 'acc'
+        ..savedRefresh = 'ref'
+        ..savedUser = const AuthUserModel(
+          id: 'u1',
+          fullName: 'Sara Khan',
+          phone: '+923001234567',
+          role: 'PASSENGER',
+        );
+      final repo = AuthRepositoryImpl(
+        remoteDataSource: remote,
+        localDataSource: local,
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // Simulate GoRouter reading authSessionProvider before bootstrap finishes.
+      expect(container.read(authSessionProvider).isAuthenticated, isFalse);
+
+      // Simulate BootstrapController finishing silent token refresh.
+      container.read(hasInitialSessionProvider.notifier).setAuthenticated(true);
+
+      expect(container.read(authSessionProvider).isAuthenticated, isTrue);
+
+      await Future<void>.delayed(Duration.zero);
+
+      final restored = container.read(authSessionProvider);
+      expect(restored.isAuthenticated, isTrue);
+      expect(restored.user?.fullName, 'Sara Khan');
+    });
+
+    test('setAuthenticated preserves user when updating hasInitialSessionProvider',
+        () async {
+      final remote = _FakeAuthRemoteDataSource();
+      final local = _FakeAuthLocalDataSource();
+      final repo = AuthRepositoryImpl(
+        remoteDataSource: remote,
+        localDataSource: local,
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      const session = AuthSessionModel(
+        accessToken: 'acc',
+        refreshToken: 'ref',
+        user: AuthUserModel(
+          id: 'u2',
+          fullName: 'Ali Raza',
+          phone: '+923009876543',
+          role: 'PASSENGER',
+        ),
+      );
+
+      container.read(authSessionProvider.notifier).setAuthenticated(session);
+      await Future<void>.delayed(Duration.zero);
+
+      final current = container.read(authSessionProvider);
+      expect(current.isAuthenticated, isTrue);
+      expect(current.user?.fullName, 'Ali Raza');
     });
   });
 }

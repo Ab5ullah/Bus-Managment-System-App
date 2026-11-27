@@ -18,11 +18,13 @@ class LockCountdownBanner extends ConsumerStatefulWidget {
   const LockCountdownBanner({
     super.key,
     required this.lockedUntilUtc,
+    this.label,
     this.onExpired,
     this.trailing,
   });
 
   final DateTime lockedUntilUtc;
+  final String? label;
   final VoidCallback? onExpired;
   final Widget? trailing;
 
@@ -121,7 +123,7 @@ class _LockCountdownBannerState extends ConsumerState<LockCountdownBanner>
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              l10n.seatsHeldForYou,
+              widget.label ?? l10n.seatsHeldForYou,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),

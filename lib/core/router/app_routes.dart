@@ -28,15 +28,26 @@ abstract final class AppRoutes {
   static const String seatSelection = '/booking/seats';
   static const String passengerDetails = '/booking/passengers';
   static const String payment = '/booking/payment';
+  static const String stripeCheckout = '/booking/payment/checkout';
   static const String checkoutReturn = '/checkout/return';
 
   // Bookings, Tickets & Cancellations (Module 6)
   static const String pnrLookup = '/bookings/lookup';
   static const String bookingDetail = '/bookings/:pnr';
+  static String bookingDetailPath(String pnr) =>
+      '/bookings/${Uri.encodeComponent(pnr)}';
   static const String tickets = '/bookings/:pnr/tickets';
+  static String ticketsPath(String pnr) =>
+      '/bookings/${Uri.encodeComponent(pnr)}/tickets';
   static const String cancelBooking = '/bookings/:pnr/cancel';
+  static String cancelBookingPath(String pnr) =>
+      '/bookings/${Uri.encodeComponent(pnr)}/cancel';
   static const String cancelSeats = '/bookings/:pnr/cancel-seats';
+  static String cancelSeatsPath(String pnr) =>
+      '/bookings/${Uri.encodeComponent(pnr)}/cancel-seats';
   static const String refundHistory = '/bookings/:pnr/refunds';
+  static String refundHistoryPath(String pnr) =>
+      '/bookings/${Uri.encodeComponent(pnr)}/refunds';
 
   // Profile & More (Module 7)
   static const String profile = '/profile';

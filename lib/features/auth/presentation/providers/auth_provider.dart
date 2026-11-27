@@ -162,6 +162,15 @@ final authSessionProvider =
 class AuthSessionNotifier extends Notifier<AuthSessionState> {
   @override
   AuthSessionState build() {
+    ref.listen<bool>(hasInitialSessionProvider, (_, next) {
+      if (next && !state.isAuthenticated) {
+        state = const AuthSessionState(isAuthenticated: true);
+        Future.microtask(restoreStoredSession);
+      } else if (!next && state.isAuthenticated) {
+        state = const AuthSessionState.guest();
+      }
+    });
+
     final hasSession = ref.read(hasInitialSessionProvider);
     if (hasSession) {
       Future.microtask(restoreStoredSession);

@@ -15,14 +15,26 @@ import 'package:bus_app/features/auth/presentation/screens/verify_otp_screen.dar
 import 'package:bus_app/features/bootstrap/presentation/screens/onboarding_screen.dart';
 import 'package:bus_app/features/bootstrap/presentation/screens/splash_screen.dart';
 import 'package:bus_app/features/bootstrap/presentation/screens/update_required_screen.dart';
+import 'package:bus_app/features/booking_wizard/domain/entities/booking_created.dart';
 import 'package:bus_app/features/booking_wizard/presentation/screens/passenger_details_screen.dart';
 import 'package:bus_app/features/booking_wizard/presentation/screens/seat_selection_screen.dart';
+import 'package:bus_app/features/bookings/domain/entities/booking_entities.dart';
+import 'package:bus_app/features/bookings/presentation/screens/booking_detail_screen.dart';
+import 'package:bus_app/features/bookings/presentation/screens/my_bookings_screen.dart';
+import 'package:bus_app/features/bookings/presentation/screens/pnr_lookup_screen.dart';
+import 'package:bus_app/features/cancellations/presentation/screens/cancel_booking_screen.dart';
+import 'package:bus_app/features/cancellations/presentation/screens/cancel_seats_screen.dart';
+import 'package:bus_app/features/cancellations/presentation/screens/refund_history_screen.dart';
+import 'package:bus_app/features/payment/presentation/screens/checkout_return_screen.dart';
+import 'package:bus_app/features/payment/presentation/screens/payment_screen.dart';
+import 'package:bus_app/features/payment/presentation/screens/stripe_checkout_webview_screen.dart';
 import 'package:bus_app/features/routes/presentation/screens/routes_screen.dart';
 import 'package:bus_app/features/search/domain/entities/active_lock_summary.dart';
 import 'package:bus_app/features/search/domain/entities/trip_summary.dart';
 import 'package:bus_app/features/search/presentation/screens/home_screen.dart';
 import 'package:bus_app/features/search/presentation/screens/location_picker_screen.dart';
 import 'package:bus_app/features/search/presentation/screens/search_results_screen.dart';
+import 'package:bus_app/features/tickets/presentation/screens/tickets_screen.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -54,6 +66,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: AppRoutes.splash,
     refreshListenable: refreshNotifier,
     redirect: (context, state) {
+      if (state.uri.scheme == 'safarline' && state.uri.host == 'checkout') {
+        final qp = state.uri.query;
+        return qp.isEmpty
+            ? AppRoutes.checkoutReturn
+            : '${AppRoutes.checkoutReturn}?$qp';
+      }
+      if (state.matchedLocation == '/return') {
+        final qp = state.uri.query;
+        return qp.isEmpty
+            ? AppRoutes.checkoutReturn
+            : '${AppRoutes.checkoutReturn}?$qp';
+      }
       final isLoggedIn = ref.read(authSessionProvider).isAuthenticated;
       final path = state.matchedLocation;
       if (isLoggedIn && _guestOnlyRoutes.contains(path)) {
@@ -161,11 +185,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.payment,
-        builder: (context, state) => _ModulePendingScreen(
-          title: 'Payment',
-          icon: Icons.payment_rounded,
-          subtitle: 'SCR-032 (Module 5)',
-        ),
+        builder: (context, state) {
+          PaymentScreenArgs? args;
+          if (state.extra is PaymentScreenArgs) {
+            args = state.extra as PaymentScreenArgs;
+          } else if (state.extra is BookingCreated) {
+            args = PaymentScreenArgs(booking: state.extra as BookingCreated);
+          } else if (state.uri.queryParameters['pnr'] != null) {
+            args = PaymentScreenArgs(pnr: state.uri.queryParameters['pnr']);
+          }
+          return PaymentScreen(args: args);
+        },
       ),
       GoRoute(
         path: AppRoutes.profile,
@@ -180,13 +210,75 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => _TermsPlaceholderScreen(),
       ),
       GoRoute(
+        path: AppRoutes.stripeCheckout,
+        builder: (context, state) {
+          final args = state.extra is StripeCheckoutWebViewArgs
+              ? state.extra as StripeCheckoutWebViewArgs
+              : StripeCheckoutWebViewArgs(
+                  checkoutUrl: state.uri.queryParameters['url'] ?? '',
+                  pnr: state.uri.queryParameters['pnr'] ?? '',
+                  sessionId: state.uri.queryParameters['session_id'],
+                );
+          return StripeCheckoutWebViewScreen(args: args);
+        },
+      ),
+      GoRoute(
         path: AppRoutes.checkoutReturn,
-        builder: (context, state) => _ModulePendingScreen(
-          title: 'Checkout Return',
-          icon: Icons.verified_outlined,
-          subtitle:
-              'session_id=${state.uri.queryParameters['session_id'] ?? ''}',
-          showBack: false,
+        builder: (context, state) {
+          final args = state.extra is CheckoutReturnArgs
+              ? state.extra as CheckoutReturnArgs
+              : CheckoutReturnArgs(
+                  pnr: state.uri.queryParameters['pnr'],
+                  sessionId: state.uri.queryParameters['session_id'],
+                  returnStatus: state.uri.queryParameters['status'],
+                );
+          return CheckoutReturnScreen(args: args);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.pnrLookup,
+        builder: (context, state) => const PnrLookupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.bookingDetail,
+        builder: (context, state) => BookingDetailScreen(
+          pnr: state.pathParameters['pnr'] ?? '',
+          initialDetail: state.extra is BookingDetail
+              ? state.extra as BookingDetail
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.tickets,
+        builder: (context, state) => TicketsScreen(
+          pnr: state.pathParameters['pnr'] ?? '',
+          routeFallback: state.extra is BookingDetail
+              ? (state.extra as BookingDetail).displayRoute
+              : '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.cancelBooking,
+        builder: (context, state) => CancelBookingScreen(
+          pnr: state.pathParameters['pnr'] ?? '',
+          initialDetail: state.extra is BookingDetail
+              ? state.extra as BookingDetail
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.cancelSeats,
+        builder: (context, state) => CancelSeatsScreen(
+          pnr: state.pathParameters['pnr'] ?? '',
+          initialDetail: state.extra is BookingDetail
+              ? state.extra as BookingDetail
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.refundHistory,
+        builder: (context, state) => RefundHistoryScreen(
+          pnr: state.pathParameters['pnr'] ?? '',
         ),
       ),
       StatefulShellRoute.indexedStack(
@@ -214,12 +306,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.myBookings,
-                builder: (context, state) => _ModulePendingScreen(
-                  title: context.l10n.navMyBookings,
-                  icon: Icons.confirmation_number_outlined,
-                  subtitle: 'SCR-040 (Module 6)',
-                  showBack: false,
-                ),
+                builder: (context, state) => const MyBookingsScreen(),
               ),
             ],
           ),

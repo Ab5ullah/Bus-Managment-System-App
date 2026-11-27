@@ -27,12 +27,12 @@ class _PassengerCardControllers {
     required this.seat,
     String? initialName,
     String? initialGender,
-  })  : name = TextEditingController(text: initialName ?? ''),
-        age = TextEditingController(),
-        cnic = TextEditingController(),
-        gender = seat.isFemaleLocked
-            ? 'FEMALE'
-            : (initialGender ?? seat.assignedGender);
+  }) : name = TextEditingController(text: initialName ?? ''),
+       age = TextEditingController(),
+       cnic = TextEditingController(),
+       gender = seat.isFemaleLocked
+           ? 'FEMALE'
+           : (initialGender ?? seat.assignedGender);
 
   final LockedSeat seat;
   final TextEditingController name;
@@ -49,10 +49,7 @@ class _PassengerCardControllers {
 
 /// SCR-031: Passenger Details & Coupon validation screen (Step 2 of 3).
 class PassengerDetailsScreen extends ConsumerStatefulWidget {
-  const PassengerDetailsScreen({
-    super.key,
-    this.resumedLock,
-  });
+  const PassengerDetailsScreen({super.key, this.resumedLock});
 
   final ActiveLockSummary? resumedLock;
 
@@ -197,12 +194,6 @@ class _PassengerDetailsScreenState
 
     setState(() {
       card.name.text = picked.fullName;
-      if (!card.seat.isFemaleLocked) {
-        final g = picked.gender.toUpperCase();
-        if (g == 'MALE' || g == 'FEMALE' || g == 'OTHER') {
-          card.gender = g;
-        }
-      }
       if (picked.age != null) {
         card.age.text = picked.age.toString();
       }
@@ -228,7 +219,9 @@ class _PassengerDetailsScreenState
       _couponError = null;
     });
 
-    final res = await ref.read(validateCouponUseCaseProvider).call(
+    final res = await ref
+        .read(validateCouponUseCaseProvider)
+        .call(
           code: code,
           grossAmount: lock.grossFare,
           passengerPhone: _contactPhoneCtrl.text.trim(),
@@ -297,18 +290,22 @@ class _PassengerDetailsScreenState
 
     setState(() => _isSubmitting = true);
 
-    final passengers = _passengerCards.map((c) {
-      final ageStr = c.age.text.trim();
-      return PassengerInput(
-        seatId: c.seat.seatId,
-        passengerName: c.name.text.trim(),
-        gender: c.gender,
-        age: ageStr.isEmpty ? null : int.tryParse(ageStr),
-        cnicOrId: c.cnic.text.trim(),
-      );
-    }).toList(growable: false);
+    final passengers = _passengerCards
+        .map((c) {
+          final ageStr = c.age.text.trim();
+          return PassengerInput(
+            seatId: c.seat.seatId,
+            passengerName: c.name.text.trim(),
+            gender: c.gender,
+            age: ageStr.isEmpty ? null : int.tryParse(ageStr),
+            cnicOrId: c.cnic.text.trim(),
+          );
+        })
+        .toList(growable: false);
 
-    final res = await ref.read(createBookingUseCaseProvider).call(
+    final res = await ref
+        .read(createBookingUseCaseProvider)
+        .call(
           tripId: lock.tripId,
           lockToken: lock.lockToken,
           fromStopId: lock.fromStopId,
@@ -355,14 +352,19 @@ class _PassengerDetailsScreenState
 
     final gross = lock?.grossFare ?? 0;
     final discount = _appliedCoupon?.discountAmount ?? 0;
-    final previewTax = _appliedCoupon?.projectedTaxAmount ??
+    final previewTax =
+        _appliedCoupon?.projectedTaxAmount ??
         ((gross - discount).clamp(0, double.infinity) *
             config.taxRatePercentage /
             100.0);
-    final previewFee = _appliedCoupon?.projectedServiceFee ??
+    final previewFee =
+        _appliedCoupon?.projectedServiceFee ??
         (gross > 0 ? config.serviceFeeFixed : 0.0);
-    final previewTotal = _appliedCoupon?.projectedNetPayable ??
-        ((gross - discount).clamp(0, double.infinity) + previewTax + previewFee);
+    final previewTotal =
+        _appliedCoupon?.projectedNetPayable ??
+        ((gross - discount).clamp(0, double.infinity) +
+            previewTax +
+            previewFee);
 
     return PopScope(
       canPop: false,
@@ -423,7 +425,8 @@ class _PassengerDetailsScreenState
                             textCapitalization: TextCapitalization.words,
                             decoration: InputDecoration(
                               labelText: l10n.fullNameLabel,
-                              errorText: _submitted &&
+                              errorText:
+                                  _submitted &&
                                       !Validators.isValidFullName(
                                         _contactNameCtrl.text,
                                       )
@@ -439,7 +442,8 @@ class _PassengerDetailsScreenState
                             keyboardType: TextInputType.phone,
                             decoration: InputDecoration(
                               labelText: l10n.phoneLabel,
-                              errorText: _submitted &&
+                              errorText:
+                                  _submitted &&
                                       !Validators.isValidPhone(
                                         _contactPhoneCtrl.text,
                                       )
@@ -455,8 +459,11 @@ class _PassengerDetailsScreenState
                             keyboardType: TextInputType.emailAddress,
                             decoration: InputDecoration(
                               labelText: l10n.emailOptionalLabel,
-                              errorText: _submitted &&
-                                      _contactEmailCtrl.text.trim().isNotEmpty &&
+                              errorText:
+                                  _submitted &&
+                                      _contactEmailCtrl.text
+                                          .trim()
+                                          .isNotEmpty &&
                                       !Validators.isValidEmail(
                                         _contactEmailCtrl.text,
                                       )
@@ -479,10 +486,10 @@ class _PassengerDetailsScreenState
                     final cnicError = !_submitted
                         ? null
                         : (config.cnicRequired && cnicText.isEmpty) ||
-                                (cnicText.isNotEmpty &&
-                                    !Validators.isValidCnicOrPassport(cnicText))
-                            ? l10n.valInvalidCnic
-                            : null;
+                              (cnicText.isNotEmpty &&
+                                  !Validators.isValidCnicOrPassport(cnicText))
+                        ? l10n.valInvalidCnic
+                        : null;
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 16),
@@ -519,7 +526,8 @@ class _PassengerDetailsScreenState
                                 textCapitalization: TextCapitalization.words,
                                 decoration: InputDecoration(
                                   labelText: l10n.fullNameLabel,
-                                  errorText: _submitted &&
+                                  errorText:
+                                      _submitted &&
                                           !Validators.isValidFullName(
                                             card.name.text,
                                           )
@@ -529,34 +537,15 @@ class _PassengerDetailsScreenState
                                 onChanged: (_) => setState(() {}),
                               ),
                               const SizedBox(height: 12),
-                              Text(
-                                l10n.genderLabel,
-                                style: theme.textTheme.labelMedium,
-                              ),
-                              const SizedBox(height: 6),
-                              SegmentedButton<String>(
-                                showSelectedIcon: false,
-                                segments: [
-                                  ButtonSegment(
-                                    value: 'MALE',
-                                    label: Text(l10n.genderMale),
+                              Row(
+                                children: [
+                                  Text(
+                                    '${l10n.genderLabel}:',
+                                    style: theme.textTheme.labelMedium,
                                   ),
-                                  ButtonSegment(
-                                    value: 'FEMALE',
-                                    label: Text(l10n.genderFemale),
-                                  ),
-                                  ButtonSegment(
-                                    value: 'OTHER',
-                                    label: Text(l10n.genderOther),
-                                  ),
+                                  const SizedBox(width: 8),
+                                  _ReadOnlyGenderBadge(gender: card.gender),
                                 ],
-                                selected: {card.gender},
-                                onSelectionChanged:
-                                    (_isSubmitting || card.seat.isFemaleLocked)
-                                        ? null
-                                        : (sel) => setState(
-                                              () => card.gender = sel.first,
-                                            ),
                               ),
                               if (card.seat.isFemaleLocked) ...[
                                 const SizedBox(height: 4),
@@ -574,7 +563,8 @@ class _PassengerDetailsScreenState
                                 keyboardType: TextInputType.number,
                                 decoration: InputDecoration(
                                   labelText: l10n.ageOptionalLabel,
-                                  errorText: _submitted &&
+                                  errorText:
+                                      _submitted &&
                                           !Validators.isValidAge(ageText)
                                       ? l10n.valAgeRange
                                       : null,
@@ -612,7 +602,8 @@ class _PassengerDetailsScreenState
                               Expanded(
                                 child: TextField(
                                   controller: _promoCtrl,
-                                  enabled: !_isSubmitting && !_isValidatingCoupon,
+                                  enabled:
+                                      !_isSubmitting && !_isValidatingCoupon,
                                   textCapitalization:
                                       TextCapitalization.characters,
                                   decoration: InputDecoration(
@@ -621,7 +612,9 @@ class _PassengerDetailsScreenState
                                     errorText: _couponError,
                                   ),
                                   onChanged: (_) => setState(() {
-                                    if (_couponError != null) _couponError = null;
+                                    if (_couponError != null) {
+                                      _couponError = null;
+                                    }
                                   }),
                                 ),
                               ),
@@ -629,7 +622,8 @@ class _PassengerDetailsScreenState
                               SizedBox(
                                 height: 52,
                                 child: OutlinedButton(
-                                  onPressed: (_isSubmitting ||
+                                  onPressed:
+                                      (_isSubmitting ||
                                           _isValidatingCoupon ||
                                           _promoCtrl.text.trim().isEmpty)
                                       ? null
@@ -761,6 +755,63 @@ class _PassengerDetailsScreenState
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ReadOnlyGenderBadge extends StatelessWidget {
+  const _ReadOnlyGenderBadge({required this.gender});
+
+  final String gender;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final safar = context.safarColors;
+    final upper = gender.toUpperCase();
+    final isFemale = upper == 'FEMALE';
+
+    final label = switch (upper) {
+      'FEMALE' => l10n.genderFemale,
+      'OTHER' => l10n.genderOther,
+      _ => l10n.genderMale,
+    };
+
+    final icon = switch (upper) {
+      'FEMALE' => Icons.female_rounded,
+      'OTHER' => Icons.transgender_rounded,
+      _ => Icons.male_rounded,
+    };
+
+    final bgColor = isFemale ? safar.ladiesFill : safar.secondarySurface;
+    final borderColor = isFemale ? safar.ladiesBorder : safar.border;
+    final fgColor = isFemale ? safar.ladiesBorder : theme.colorScheme.onSurface;
+
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 10,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: fgColor),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: fgColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }

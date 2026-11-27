@@ -119,6 +119,17 @@ class ApiEnvelopeInterceptor extends Interceptor {
 
   static Map<String, dynamic>? _tryDecodeMap(dynamic body) {
     if (body is Map<String, dynamic>) return body;
+    if (body is List<int>) {
+      try {
+        final decodedText = utf8.decode(body);
+        if (decodedText.trimLeft().startsWith('{')) {
+          final decoded = jsonDecode(decodedText);
+          if (decoded is Map<String, dynamic>) return decoded;
+        }
+      } catch (_) {
+        return null;
+      }
+    }
     if (body is String && body.trimLeft().startsWith('{')) {
       try {
         final decoded = jsonDecode(body);

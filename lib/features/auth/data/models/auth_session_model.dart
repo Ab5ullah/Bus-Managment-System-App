@@ -27,10 +27,23 @@ class AuthSessionModel extends AuthSession {
       );
     }
 
+    final mergedUser = Map<String, dynamic>.from(userRaw);
+    final profileRaw = json['profile'];
+    if (profileRaw is Map<String, dynamic>) {
+      if ((mergedUser['full_name'] ?? '').toString().trim().isEmpty &&
+          profileRaw['full_name'] != null) {
+        mergedUser['full_name'] = profileRaw['full_name'];
+      }
+      if ((mergedUser['gender'] ?? '').toString().trim().isEmpty &&
+          profileRaw['gender'] != null) {
+        mergedUser['gender'] = profileRaw['gender'];
+      }
+    }
+
     return AuthSessionModel(
       accessToken: access,
       refreshToken: refresh,
-      user: AuthUserModel.fromJson(userRaw),
+      user: AuthUserModel.fromJson(mergedUser),
     );
   }
 }

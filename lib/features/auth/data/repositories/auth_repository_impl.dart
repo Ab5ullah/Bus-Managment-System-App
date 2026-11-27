@@ -41,6 +41,22 @@ class AuthRepositoryImpl implements AuthRepository {
         );
       }
 
+      // Spec Section 1.4 / SCR-010: Unverified customers cannot log in until OTP is verified.
+      if (!session.user.isVerified) {
+        await _local.clearSession();
+        final otpIdentifier = session.user.phone.isNotEmpty
+            ? session.user.phone
+            : (session.user.email ?? identifier);
+        return Result.failure(
+          AuthFailure(
+            message: 'Your account is not verified yet.',
+            code: 'ACCOUNT_NOT_VERIFIED',
+            statusCode: 403,
+            details: {'identifier': otpIdentifier},
+          ),
+        );
+      }
+
       await _local.saveSession(
         accessToken: session.accessToken,
         refreshToken: session.refreshToken,

@@ -454,6 +454,8 @@ void main() {
 
       expect(find.text('Passenger details'), findsOneWidget);
       expect(find.text('Seat 1B'), findsOneWidget);
+      expect(find.byType(SegmentedButton<String>), findsNothing);
+      expect(find.text('Female'), findsOneWidget);
 
       // Autofill from saved passenger
       await tester.ensureVisible(find.text('Fill from saved passenger'));

@@ -16,10 +16,7 @@ import 'package:bus_app/features/auth/presentation/widgets/auth_message_banner.d
 
 /// SCR-010: Passenger Login screen.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({
-    super.key,
-    this.args,
-  });
+  const LoginScreen({super.key, this.args});
 
   final LoginRouteArgs? args;
 
@@ -103,10 +100,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _isLoading = true);
 
     final identifier = _identifierController.text.trim();
-    final result = await ref.read(loginUseCaseProvider).call(
-          identifier: identifier,
-          password: _passwordController.text,
-        );
+    final result = await ref
+        .read(loginUseCaseProvider)
+        .call(identifier: identifier, password: _passwordController.text);
 
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -137,7 +133,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       },
       failure: (failure) async {
         final code = (failure.code ?? '').toUpperCase();
-        final isUnverified = code == 'ACCOUNT_NOT_VERIFIED' ||
+        final isUnverified =
+            code == 'ACCOUNT_NOT_VERIFIED' ||
             code == 'USER_NOT_VERIFIED' ||
             code == 'OTP_NOT_VERIFIED' ||
             failure.message.toLowerCase().contains('not verified');
@@ -151,10 +148,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             confirmLabel: l10n.dialogVerifyNow,
           );
           if (goVerify && mounted) {
+            final otpIdentifier =
+                failure.fieldError('identifier') ?? identifier;
             context.push(
               AppRoutes.verifyOtp,
               extra: VerifyOtpRouteArgs(
-                identifier: identifier,
+                identifier: otpIdentifier,
                 purpose: 'REGISTRATION',
                 returnTo: widget.args?.returnTo,
                 fromSeatSelection: widget.args?.fromSeatSelection ?? false,
@@ -182,8 +181,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final primary = theme.colorScheme.primary;
     final fromSeatSelection = widget.args?.fromSeatSelection ?? false;
 
-    final identifierError =
-        _identifierTouched ? _validateIdentifier(l10n) : null;
+    final identifierError = _identifierTouched
+        ? _validateIdentifier(l10n)
+        : null;
     final passwordError = _passwordTouched ? _validatePassword(l10n) : null;
 
     return Scaffold(
@@ -302,14 +302,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onPressed: _isLoading
                           ? null
                           : () => context.push(
-                                AppRoutes.forgotPasswordRequest,
-                                extra: LoginRouteArgs(
-                                  returnTo: widget.args?.returnTo,
-                                  fromSeatSelection: fromSeatSelection,
-                                  preFilledIdentifier:
-                                      _identifierController.text.trim(),
-                                ),
+                              AppRoutes.forgotPasswordRequest,
+                              extra: LoginRouteArgs(
+                                returnTo: widget.args?.returnTo,
+                                fromSeatSelection: fromSeatSelection,
+                                preFilledIdentifier: _identifierController.text
+                                    .trim(),
                               ),
+                            ),
                       child: Text(l10n.forgotPasswordLink),
                     ),
                   ),
@@ -334,12 +334,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onPressed: _isLoading
                             ? null
                             : () => context.push(
-                                  AppRoutes.register,
-                                  extra: RegisterRouteArgs(
-                                    returnTo: widget.args?.returnTo,
-                                    fromSeatSelection: fromSeatSelection,
-                                  ),
+                                AppRoutes.register,
+                                extra: RegisterRouteArgs(
+                                  returnTo: widget.args?.returnTo,
+                                  fromSeatSelection: fromSeatSelection,
                                 ),
+                              ),
                         child: Text(l10n.createAccount),
                       ),
                     ],
