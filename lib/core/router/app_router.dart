@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:bus_app/core/l10n/app_localizations.dart';
 import 'package:bus_app/core/router/app_routes.dart';
-import 'package:bus_app/core/theme/safar_theme_extension.dart';
-import 'package:bus_app/core/widgets/safar_app_bar.dart';
 import 'package:bus_app/core/widgets/safar_bottom_nav_shell.dart';
 import 'package:bus_app/features/auth/presentation/providers/auth_provider.dart';
 import 'package:bus_app/features/auth/presentation/screens/forgot_password_request_screen.dart';
@@ -25,9 +22,19 @@ import 'package:bus_app/features/bookings/presentation/screens/pnr_lookup_screen
 import 'package:bus_app/features/cancellations/presentation/screens/cancel_booking_screen.dart';
 import 'package:bus_app/features/cancellations/presentation/screens/cancel_seats_screen.dart';
 import 'package:bus_app/features/cancellations/presentation/screens/refund_history_screen.dart';
+import 'package:bus_app/features/more/presentation/screens/contact_support_screen.dart';
+import 'package:bus_app/features/more/presentation/screens/faq_screen.dart';
+import 'package:bus_app/features/more/presentation/screens/more_screen.dart';
+import 'package:bus_app/features/more/presentation/screens/settings_screen.dart';
+import 'package:bus_app/features/more/presentation/screens/terms_policy_screen.dart';
 import 'package:bus_app/features/payment/presentation/screens/checkout_return_screen.dart';
 import 'package:bus_app/features/payment/presentation/screens/payment_screen.dart';
 import 'package:bus_app/features/payment/presentation/screens/stripe_checkout_webview_screen.dart';
+import 'package:bus_app/features/profile/domain/entities/profile_entities.dart';
+import 'package:bus_app/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:bus_app/features/profile/presentation/screens/edit_saved_passenger_screen.dart';
+import 'package:bus_app/features/profile/presentation/screens/profile_screen.dart';
+import 'package:bus_app/features/profile/presentation/screens/saved_passengers_screen.dart';
 import 'package:bus_app/features/routes/presentation/screens/routes_screen.dart';
 import 'package:bus_app/features/search/domain/entities/active_lock_summary.dart';
 import 'package:bus_app/features/search/domain/entities/trip_summary.dart';
@@ -199,15 +206,43 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.profile,
-        builder: (context, state) => _ModulePendingScreen(
-          title: context.l10n.appName,
-          icon: Icons.person_outline_rounded,
-          subtitle: 'SCR-050 (Module 7)',
+        builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.editProfile,
+        builder: (context, state) => EditProfileScreen(
+          initialProfile: state.extra is UserProfile
+              ? state.extra as UserProfile
+              : null,
         ),
       ),
       GoRoute(
+        path: AppRoutes.savedPassengers,
+        builder: (context, state) => const SavedPassengersScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.editSavedPassenger,
+        builder: (context, state) => EditSavedPassengerScreen(
+          existing: state.extra is SavedPassenger
+              ? state.extra as SavedPassenger
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.faq,
+        builder: (context, state) => const FaqScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.contactSupport,
+        builder: (context, state) => const ContactSupportScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.termsPolicy,
-        builder: (context, state) => _TermsPlaceholderScreen(),
+        builder: (context, state) => const TermsPolicyScreen(),
       ),
       GoRoute(
         path: AppRoutes.stripeCheckout,
@@ -314,91 +349,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.more,
-                builder: (context, state) => _ModulePendingScreen(
-                  title: context.l10n.navMore,
-                  icon: Icons.menu_rounded,
-                  subtitle: 'SCR-070 (Module 7)',
-                  showBack: false,
-                ),
+                builder: (context, state) => const MoreScreen(),
               ),
             ],
           ),
         ],
       ),
     ],
-    errorBuilder: (context, state) => _ModulePendingScreen(
-      title: context.l10n.appName,
-      icon: Icons.explore_outlined,
-      subtitle: context.l10n.comingSoonModule,
-      showBack: false,
-    ),
+    errorBuilder: (context, state) => const HomeScreen(),
   );
 });
-
-class _TermsPlaceholderScreen extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Scaffold(
-      appBar: SafarAppBar(title: l10n.termsAndPolicyLink),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          l10n.termsPlaceholderBody,
-          style: Theme.of(context).textTheme.bodyLarge,
-        ),
-      ),
-    );
-  }
-}
-
-class _ModulePendingScreen extends StatelessWidget {
-  const _ModulePendingScreen({
-    required this.title,
-    required this.icon,
-    required this.subtitle,
-    this.showBack = true,
-  });
-
-  final String title;
-  final IconData icon;
-  final String subtitle;
-  final bool showBack;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final safar = context.safarColors;
-    final l10n = context.l10n;
-
-    return Scaffold(
-      appBar: SafarAppBar(title: title, showBack: showBack),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 42, color: theme.colorScheme.primary),
-                  const SizedBox(height: 12),
-                  Text(title, style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 6),
-                  Text(
-                    '$subtitle · ${l10n.comingSoonModule}',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: safar.mutedForeground,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

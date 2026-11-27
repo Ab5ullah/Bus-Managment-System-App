@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bus_app/core/error/error_codes.dart';
 import 'package:bus_app/core/error/failures.dart';
 import 'package:bus_app/core/l10n/app_localizations.dart';
+import 'package:bus_app/core/network/connectivity_provider.dart';
 import 'package:bus_app/core/network/dio_client.dart';
 import 'package:bus_app/core/storage/preferences_service.dart';
 import 'package:bus_app/features/auth/presentation/providers/auth_provider.dart';
@@ -151,7 +152,14 @@ final popularRoutesProvider =
 
 class PopularRoutesNotifier extends AsyncNotifier<List<PopularRoute>> {
   @override
-  Future<List<PopularRoute>> build() => _fetch();
+  Future<List<PopularRoute>> build() {
+    ref.listen<bool>(isOnlineProvider, (prev, next) {
+      if (prev == false && next == true) {
+        Future.microtask(refresh);
+      }
+    });
+    return _fetch();
+  }
 
   Future<List<PopularRoute>> _fetch() async {
     final res = await ref.read(getPopularRoutesUseCaseProvider).call();
@@ -178,6 +186,11 @@ final activeLockProvider =
 class ActiveLockNotifier extends AsyncNotifier<ActiveLockSummary?> {
   @override
   Future<ActiveLockSummary?> build() async {
+    ref.listen<bool>(isOnlineProvider, (prev, next) {
+      if (prev == false && next == true) {
+        Future.microtask(refresh);
+      }
+    });
     final session = ref.watch(authSessionProvider);
     if (!session.isAuthenticated) return null;
     return _fetch();

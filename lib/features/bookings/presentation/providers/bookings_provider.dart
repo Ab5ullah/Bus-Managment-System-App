@@ -4,6 +4,7 @@ import 'package:bus_app/core/constants/app_constants.dart';
 import 'package:bus_app/core/error/error_codes.dart';
 import 'package:bus_app/core/error/failures.dart';
 import 'package:bus_app/core/l10n/app_localizations.dart';
+import 'package:bus_app/core/network/connectivity_provider.dart';
 import 'package:bus_app/core/network/dio_client.dart';
 import 'package:bus_app/core/network/server_clock.dart';
 import 'package:bus_app/core/storage/preferences_service.dart';
@@ -132,6 +133,11 @@ final myBookingsProvider =
 class MyBookingsNotifier extends Notifier<MyBookingsState> {
   @override
   MyBookingsState build() {
+    ref.listen<bool>(isOnlineProvider, (prev, next) {
+      if (prev == false && next == true) {
+        Future.microtask(() => loadInitial(l10n: null));
+      }
+    });
     ref.listen<AuthSessionState>(authSessionProvider, (prev, next) {
       if (!next.isAuthenticated) {
         state = const MyBookingsState();

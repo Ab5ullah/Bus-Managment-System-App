@@ -436,6 +436,60 @@ class AppLocalizations {
   String get refundProcessedInfo => text('refundProcessedInfo');
   String get refundNumberLabel => text('refundNumberLabel');
 
+  // Profile, Saved Passengers, Settings & More (SCR-050..054, SCR-070..073)
+  String get profileTitle => text('profileTitle');
+  String get editProfileTitle => text('editProfileTitle');
+  String get dateOfBirthLabel => text('dateOfBirthLabel');
+  String get emergencyContactLabel => text('emergencyContactLabel');
+  String get selectDatePrompt => text('selectDatePrompt');
+  String get saveChangesButton => text('saveChangesButton');
+  String get profileUpdatedSuccess => text('profileUpdatedSuccess');
+  String get guestProfileTitle => text('guestProfileTitle');
+  String get valInvalidEmergencyPhone => text('valInvalidEmergencyPhone');
+  String get notProvidedLabel => text('notProvidedLabel');
+  String get editTooltip => text('editTooltip');
+  String get savedPassengersTitle => text('savedPassengersTitle');
+  String get addPassengerTitle => text('addPassengerTitle');
+  String get editPassengerTitle => text('editPassengerTitle');
+  String get noSavedPassengersBody => text('noSavedPassengersBody');
+  String get passengerSavedSuccess => text('passengerSavedSuccess');
+  String get savedPassengerDeletedSuccess =>
+      text('savedPassengerDeletedSuccess');
+  String get deletePassengerPrefix => text('deletePassengerPrefix');
+  String get deletePassengerSuffix => text('deletePassengerSuffix');
+  String get saveButton => text('saveButton');
+  String get yearsSuffix => text('yearsSuffix');
+  String get settingsTitle => text('settingsTitle');
+  String get languageLabel => text('languageLabel');
+  String get languageEnglish => text('languageEnglish');
+  String get languageUrdu => text('languageUrdu');
+  String get themeLabel => text('themeLabel');
+  String get themeSystem => text('themeSystem');
+  String get themeLight => text('themeLight');
+  String get themeDark => text('themeDark');
+  String get aboutLabel => text('aboutLabel');
+  String get versionLabel => text('versionLabel');
+  String get faqTitle => text('faqTitle');
+  String get contactSupportTitle => text('contactSupportTitle');
+  String get supportHoursLabel => text('supportHoursLabel');
+  String get supportHoursValue => text('supportHoursValue');
+  String get callSupportButton => text('callSupportButton');
+  String get emailSupportButton => text('emailSupportButton');
+  String get supportLaunchUnavailable => text('supportLaunchUnavailable');
+  String get termsAndRefundTitle => text('termsAndRefundTitle');
+  String get termsHeading => text('termsHeading');
+  String get termsFullBody => text('termsFullBody');
+  String get refundHoursBeforePrefix => text('refundHoursBeforePrefix');
+  String get pressBackAgainToExit => text('pressBackAgainToExit');
+  String get faq1Q => text('faq1Q');
+  String get faq1A => text('faq1A');
+  String get faq2Q => text('faq2Q');
+  String get faq2A => text('faq2A');
+  String get faq3Q => text('faq3Q');
+  String get faq3A => text('faq3A');
+  String get faq4Q => text('faq4Q');
+  String get faq4A => text('faq4A');
+
   String busClassDisplay(String busType) {
     return switch (busType.toUpperCase()) {
       'STANDARD_AC' => busClassStandardAc,

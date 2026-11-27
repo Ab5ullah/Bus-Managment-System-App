@@ -39,6 +39,22 @@ class AuthUser extends Equatable {
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
+  AuthUser copyWith({
+    String? fullName,
+    String? email,
+    String? gender,
+  }) {
+    return AuthUser(
+      id: id,
+      fullName: fullName ?? this.fullName,
+      phone: phone,
+      role: role,
+      email: email ?? this.email,
+      gender: gender ?? this.gender,
+      isVerified: isVerified,
+    );
+  }
+
   @override
   List<Object?> get props => [
         id,

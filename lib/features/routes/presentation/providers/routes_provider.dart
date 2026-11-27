@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bus_app/core/error/error_codes.dart';
 import 'package:bus_app/core/l10n/app_localizations.dart';
+import 'package:bus_app/core/network/connectivity_provider.dart';
 import 'package:bus_app/core/network/dio_client.dart';
 import 'package:bus_app/core/storage/preferences_service.dart';
 import 'package:bus_app/features/routes/data/datasources/routes_local_datasource.dart';
@@ -46,7 +47,14 @@ final routesListProvider =
 
 class RoutesListNotifier extends AsyncNotifier<List<RouteSummary>> {
   @override
-  Future<List<RouteSummary>> build() => _fetch();
+  Future<List<RouteSummary>> build() {
+    ref.listen<bool>(isOnlineProvider, (prev, next) {
+      if (prev == false && next == true) {
+        Future.microtask(refresh);
+      }
+    });
+    return _fetch();
+  }
 
   Future<List<RouteSummary>> _fetch() async {
     final res = await ref.read(getRoutesUseCaseProvider).call();

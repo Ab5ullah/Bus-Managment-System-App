@@ -52,10 +52,7 @@ class CheckoutReturnArgs {
 /// polls `GET /api/bookings/{pnr}/` every 2s up to 60s until terminal state,
 /// and displays QR boarding passes + receipt + PDF export on confirmation.
 class CheckoutReturnScreen extends ConsumerStatefulWidget {
-  const CheckoutReturnScreen({
-    super.key,
-    required this.args,
-  });
+  const CheckoutReturnScreen({super.key, required this.args});
 
   final CheckoutReturnArgs args;
 
@@ -169,8 +166,9 @@ class _CheckoutReturnScreenState extends ConsumerState<CheckoutReturnScreen> {
     // If explicitly returned via cancel_url or verified unpaid, check booking
     // status once rather than blocking the user for 60s.
     if (isCancelRedirect || (verifiedUnpaid && !widget.args.fromSandbox)) {
-      final singleCheck =
-          await ref.read(getBookingPaymentStatusUseCaseProvider).call(pnr);
+      final singleCheck = await ref
+          .read(getBookingPaymentStatusUseCaseProvider)
+          .call(pnr);
       if (!mounted || generation != _runGeneration) return;
 
       var handled = false;
@@ -219,8 +217,9 @@ class _CheckoutReturnScreenState extends ConsumerState<CheckoutReturnScreen> {
     var attempt = 0;
 
     while (mounted && generation == _runGeneration) {
-      final res =
-          await ref.read(getBookingPaymentStatusUseCaseProvider).call(pnr);
+      final res = await ref
+          .read(getBookingPaymentStatusUseCaseProvider)
+          .call(pnr);
       if (!mounted || generation != _runGeneration) return;
 
       BookingPaymentSnapshot? latestSnapshot;
@@ -270,7 +269,10 @@ class _CheckoutReturnScreenState extends ConsumerState<CheckoutReturnScreen> {
 
       // Progressive backoff: 1x, 1.5x, 2.5x, 4x, 5x (capped at 10s for real runs).
       const multipliers = [1.0, 1.5, 2.5, 4.0, 5.0];
-      final mult = multipliers[attempt < multipliers.length ? attempt : multipliers.length - 1];
+      final mult =
+          multipliers[attempt < multipliers.length
+              ? attempt
+              : multipliers.length - 1];
       attempt++;
       var nextDelayMs = (pollInterval.inMilliseconds * mult).round();
       if (pollInterval.inSeconds >= 1 && nextDelayMs > 10000) {
@@ -298,10 +300,12 @@ class _CheckoutReturnScreenState extends ConsumerState<CheckoutReturnScreen> {
     required String? knownReceiptNumber,
     required int generation,
   }) async {
-    final ticketsFuture =
-        ref.read(getTicketsByBookingUseCaseProvider).call(pnr);
-    final paymentsFuture =
-        ref.read(getPaymentsByBookingUseCaseProvider).call(pnr);
+    final ticketsFuture = ref
+        .read(getTicketsByBookingUseCaseProvider)
+        .call(pnr);
+    final paymentsFuture = ref
+        .read(getPaymentsByBookingUseCaseProvider)
+        .call(pnr);
 
     final ticketsRes = await ticketsFuture;
     final paymentsRes = await paymentsFuture;
@@ -335,8 +339,9 @@ class _CheckoutReturnScreenState extends ConsumerState<CheckoutReturnScreen> {
 
     PaymentReceipt? loadedReceipt;
     if (receiptNo.isNotEmpty) {
-      final receiptRes =
-          await ref.read(getPaymentReceiptUseCaseProvider).call(receiptNo);
+      final receiptRes = await ref
+          .read(getPaymentReceiptUseCaseProvider)
+          .call(receiptNo);
       if (!mounted || generation != _runGeneration) return;
       receiptRes.when(
         success: (r) => loadedReceipt = r,
@@ -367,8 +372,9 @@ class _CheckoutReturnScreenState extends ConsumerState<CheckoutReturnScreen> {
   Future<void> _reloadTicketsOnly() async {
     if (_effectivePnr.isEmpty) return;
     setState(() => _ticketsError = null);
-    final res =
-        await ref.read(getTicketsByBookingUseCaseProvider).call(_effectivePnr);
+    final res = await ref
+        .read(getTicketsByBookingUseCaseProvider)
+        .call(_effectivePnr);
     if (!mounted) return;
     res.when(
       success: (list) => setState(() => _tickets = list),
@@ -383,8 +389,9 @@ class _CheckoutReturnScreenState extends ConsumerState<CheckoutReturnScreen> {
     final l10n = context.l10n;
     setState(() => _downloadingTicketNo = ticketNumber);
 
-    final res =
-        await ref.read(pdfPassExporterProvider).exportAndShare(ticketNumber);
+    final res = await ref
+        .read(pdfPassExporterProvider)
+        .exportAndShare(ticketNumber);
 
     if (!mounted) return;
     setState(() => _downloadingTicketNo = null);
@@ -510,10 +517,14 @@ class _CheckoutReturnScreenState extends ConsumerState<CheckoutReturnScreen> {
         body: switch (_phase) {
           CheckoutReturnPhase.verifying => _buildVerifyingState(context, l10n),
           CheckoutReturnPhase.confirmed => _buildConfirmedState(context, l10n),
-          CheckoutReturnPhase.failedCancelled =>
-            _buildFailedState(context, l10n),
-          CheckoutReturnPhase.stillPendingTimeout =>
-            _buildPendingTimeoutState(context, l10n),
+          CheckoutReturnPhase.failedCancelled => _buildFailedState(
+            context,
+            l10n,
+          ),
+          CheckoutReturnPhase.stillPendingTimeout => _buildPendingTimeoutState(
+            context,
+            l10n,
+          ),
           CheckoutReturnPhase.expired => _buildExpiredState(context, l10n),
         },
         bottomNavigationBar: _phase == CheckoutReturnPhase.confirmed
@@ -583,150 +594,147 @@ class _CheckoutReturnScreenState extends ConsumerState<CheckoutReturnScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: safar.statusSuccess.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.check_circle_rounded,
-                    color: safar.statusSuccess,
-                    size: 32,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  l10n.bookingConfirmedTitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.bookingConfirmedSubtitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: safar.mutedForeground,
-                  ),
-                ),
-                if (_effectivePnr.isNotEmpty) ...[
-                  const SizedBox(height: 14),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
                   Container(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: 12,
-                      end: 4,
-                      top: 2,
-                      bottom: 2,
-                    ),
+                    width: 56,
+                    height: 56,
                     decoration: BoxDecoration(
-                      color: safar.secondarySurface,
-                      borderRadius: AppRadii.control,
-                      border: Border.all(color: safar.border),
+                      color: safar.statusSuccess.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _effectivePnr,
-                          style: AppTypography.mono(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.0,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: _copyPnr,
-                          icon: const Icon(Icons.copy_rounded, size: 18),
-                          tooltip: l10n.copyPnrTooltip,
-                        ),
-                      ],
+                    child: Icon(
+                      Icons.check_circle_rounded,
+                      color: safar.statusSuccess,
+                      size: 32,
                     ),
                   ),
-                ],
-                if (booking != null &&
-                    (booking.routeLabel.isNotEmpty ||
-                        booking.departureTimeUtc != null)) ...[
                   const SizedBox(height: 12),
-                  Divider(height: 1, color: safar.border),
-                  const SizedBox(height: 12),
-                  if (booking.routeLabel.isNotEmpty)
-                    Text(
-                      booking.routeLabel,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleSmall,
+                  Text(
+                    l10n.bookingConfirmedTitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.bookingConfirmedSubtitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: safar.mutedForeground,
                     ),
-                  if (booking.departureTimeUtc != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      DateTimeUtils.formatDateTime(
-                        booking.departureTimeUtc!,
-                        locale: l10n.locale.languageCode,
+                  ),
+                  if (_effectivePnr.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 12,
+                        end: 4,
+                        top: 2,
+                        bottom: 2,
                       ),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: safar.mutedForeground,
+                      decoration: BoxDecoration(
+                        color: safar.secondarySurface,
+                        borderRadius: AppRadii.control,
+                        border: Border.all(color: safar.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _effectivePnr,
+                            style: AppTypography.mono(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.0,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: _copyPnr,
+                            icon: const Icon(Icons.copy_rounded, size: 18),
+                            tooltip: l10n.copyPnrTooltip,
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          l10n.boardingPassesHeading,
-          style: theme.textTheme.titleLarge,
-        ),
-        const SizedBox(height: 10),
-        if (_ticketsError != null && _tickets.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Text(
-                    _ticketsError!,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: _reloadTicketsOnly,
-                    child: Text(l10n.tryAgain),
-                  ),
+                  if (booking != null &&
+                      (booking.routeLabel.isNotEmpty ||
+                          booking.departureTimeUtc != null)) ...[
+                    const SizedBox(height: 12),
+                    Divider(height: 1, color: safar.border),
+                    const SizedBox(height: 12),
+                    if (booking.routeLabel.isNotEmpty)
+                      Text(
+                        booking.routeLabel,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    if (booking.departureTimeUtc != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        DateTimeUtils.formatDateTime(
+                          booking.departureTimeUtc!,
+                          locale: l10n.locale.languageCode,
+                        ),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: safar.mutedForeground,
+                        ),
+                      ),
+                    ],
+                  ],
                 ],
               ),
             ),
-          )
-        else
-          ..._tickets.map(
-            (ticket) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: TicketQrCard(
-                ticket: ticket,
-                routeFallback: booking?.routeLabel ?? '',
-                isDownloadingPdf: _downloadingTicketNo == ticket.ticketNumber,
-                onDownloadPdf: () => _downloadPdf(ticket.ticketNumber),
+          ),
+          const SizedBox(height: 20),
+          Text(l10n.boardingPassesHeading, style: theme.textTheme.titleLarge),
+          const SizedBox(height: 10),
+          if (_ticketsError != null && _tickets.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Text(
+                      _ticketsError!,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: _reloadTicketsOnly,
+                      child: Text(l10n.tryAgain),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ..._tickets.map(
+              (ticket) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: TicketQrCard(
+                  ticket: ticket,
+                  routeFallback: booking?.routeLabel ?? '',
+                  isDownloadingPdf: _downloadingTicketNo == ticket.ticketNumber,
+                  onDownloadPdf: () => _downloadPdf(ticket.ticketNumber),
+                ),
               ),
             ),
-          ),
-        if (_receipt != null) ...[
-          const SizedBox(height: 8),
-          _ReceiptBlockCard(
-            key: _receiptCardKey,
-            receipt: _receipt!,
-            expanded: _receiptExpanded,
-            onToggleExpanded: () =>
-                setState(() => _receiptExpanded = !_receiptExpanded),
-          ),
-        ],
+          if (_receipt != null) ...[
+            const SizedBox(height: 8),
+            _ReceiptBlockCard(
+              key: _receiptCardKey,
+              receipt: _receipt!,
+              expanded: _receiptExpanded,
+              onToggleExpanded: () =>
+                  setState(() => _receiptExpanded = !_receiptExpanded),
+            ),
+          ],
         ],
       ),
     );

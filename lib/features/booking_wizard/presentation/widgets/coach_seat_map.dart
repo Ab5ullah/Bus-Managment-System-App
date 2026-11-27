@@ -56,29 +56,29 @@ class CoachSeatMap extends StatelessWidget {
         borderRadius: AppRadii.cabin,
         border: Border.all(color: safar.border, width: 1.2),
       ),
-      child: Column(
-        children: [
-          // Cabin front: Front Entrance & Driver steering badge
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _CabinBadge(
-                icon: Icons.door_front_door_outlined,
-                label: l10n.frontEntrance,
-              ),
-              _CabinBadge(
-                icon: Icons.drive_eta_outlined,
-                label: l10n.driverLabel,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Divider(color: safar.border),
-          const SizedBox(height: 14),
-          // Keep physical coach column orientation consistent left-to-right.
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Column(
+      child: Directionality(
+        // Keep physical coach cabin & seat orientation consistent left-to-right (TC-28).
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            // Cabin front: Front Entrance & Driver steering badge
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _CabinBadge(
+                  icon: Icons.door_front_door_outlined,
+                  label: l10n.frontEntrance,
+                ),
+                _CabinBadge(
+                  icon: Icons.drive_eta_outlined,
+                  label: l10n.driverLabel,
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Divider(color: safar.border),
+            const SizedBox(height: 14),
+            Column(
               children: sortedRows.map((rowNum) {
                 final rowSeats = rowsMap[rowNum]!
                   ..sort((a, b) => a.column.compareTo(b.column));
@@ -113,8 +113,8 @@ class CoachSeatMap extends StatelessWidget {
                 );
               }).toList(growable: false),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

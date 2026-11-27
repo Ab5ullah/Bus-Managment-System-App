@@ -192,6 +192,15 @@ class AuthSessionNotifier extends Notifier<AuthSessionState> {
     ref.read(hasInitialSessionProvider.notifier).setAuthenticated(true);
   }
 
+  void updateUserSummary({String? fullName, String? gender}) {
+    final current = state.user;
+    if (!state.isAuthenticated || current == null) return;
+    state = AuthSessionState(
+      isAuthenticated: true,
+      user: current.copyWith(fullName: fullName, gender: gender),
+    );
+  }
+
   Future<void> logout() async {
     await ref.read(logoutUseCaseProvider).call();
     state = const AuthSessionState.guest();
